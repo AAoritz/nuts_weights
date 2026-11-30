@@ -283,19 +283,31 @@ plot_zoom <- function(from_version_year, to_version_year, from_codes, to_codes, 
   bb  <- st_bbox(c(st_geometry(src), st_geometry(tgt)))
   pad <- 0.12 * max(bb["xmax"] - bb["xmin"], bb["ymax"] - bb["ymin"])
 
-  # Target codes are printed inside the regions; source codes go in the title
-  lab_tgt <- suppressWarnings(st_point_on_surface(tgt))
+  # Target codes are placed next to the regions and tied to them by a leader
+  # line, so that the codes of small regions stay readable; source codes go in
+  # the title
+  lab_pts <- suppressWarnings(st_point_on_surface(tgt))
+  lab_tgt <- tibble(geo = lab_pts$geo,
+                    x   = st_coordinates(lab_pts)[, 1],
+                    y   = st_coordinates(lab_pts)[, 2])
 
   ggplot() +
     geom_sf(data = zoom_maps[[to_version_year]], fill = base_color,
             color = border_color, linewidth = 0.2) +
-    # Source boundaries are drawn wide and underneath, target boundaries narrow
+    # Source boundaries are drawn wide and underneath, target boundaries dashed
     # and on top, so that both remain visible where they coincide.
     geom_sf(data = tgt, color = NA, fill = alpha(to_color, 0.5)) +
-    geom_sf(data = src, color = from_color, fill = NA, linewidth = 1.6) +
-    geom_sf(data = tgt, color = "#D95F02", fill = NA, linewidth = 0.5) +
-    geom_sf_text(data = lab_tgt, aes(label = geo), color = "#8A4500",
-                 size = 3.2, fontface = "bold") +
+    geom_sf(data = src, color = from_color, fill = NA, linewidth = 1.8) +
+    geom_sf(data = tgt, color = "#C84E00", fill = NA, linewidth = 0.9,
+            linetype = "22") +
+    geom_point(data = lab_tgt, aes(x = x, y = y), color = "#8A4500", size = 1) +
+    ggrepel::geom_label_repel(
+      data = lab_tgt, aes(x = x, y = y, label = geo),
+      color = "#8A4500", fill = alpha("white", 0.9), size = 3.4,
+      fontface = "bold", label.size = 0.2, label.padding = unit(0.15, "lines"),
+      box.padding = 0.9, point.padding = 0.2, min.segment.length = 0,
+      segment.color = "#8A4500", segment.size = 0.4, seed = 1
+    ) +
     coord_sf(
       xlim = c(bb["xmin"] - pad, bb["xmax"] + pad),
       ylim = c(bb["ymin"] - pad, bb["ymax"] + pad),

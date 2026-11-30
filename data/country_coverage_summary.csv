@@ -29,5 +29,5 @@ RO,Romania,EU member (since 2007),Full coverage
 SE,Sweden,EU member,Full coverage
 SI,Slovenia,EU member (since 2004),Full coverage
 SK,Slovakia,EU member (since 2004),Full coverage
-LI,Liechtenstein,EFTA,Present in matrices not involving NUTS 2021; absent from all NUTS 2021 pairs
+LI,Liechtenstein,EFTA,"Absent from all pairs involving NUTS 2021; present in all others, including NUTS 2024"
 UK,United Kingdom,EU member until Brexit (2020),Present in matrices up to NUTS 2021; absent from all NUTS 2024 pairs (post-Brexit)

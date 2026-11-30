@@ -179,7 +179,7 @@ article_table <- country_summary |>
       country_code == "UK" ~
         "Present in matrices up to NUTS 2021; absent from all NUTS 2024 pairs (post-Brexit)",
       country_code == "LI" ~
-        "Present in matrices not involving NUTS 2021; absent from all NUTS 2021 pairs",
+        "Absent from all pairs involving NUTS 2021; present in all others, including NUTS 2024",
       country_code == "GR" ~
         "Legacy code for Greece used in NUTS 2006 source files; superseded by EL",
       full_coverage ~ "Full coverage",

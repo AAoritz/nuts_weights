@@ -409,8 +409,9 @@ make_error_plot <- function(df, title = NULL, y_title = NULL) {
       data        = mape_labels,
       aes(x = xl[2], y = weight_label, label = label),
       hjust       = 1,
-      vjust       = -0.55,
-      size        = 3,
+      # in the gap above each box, so that the label never covers the box
+      position    = position_nudge(y = 0.45),
+      size        = 4.2,
       colour      = "grey30",
       family      = "Times New Roman",
       inherit.aes = FALSE
@@ -426,12 +427,14 @@ make_error_plot <- function(df, title = NULL, y_title = NULL) {
       x        = "Absolute relative error (%, log scale)",
       y        = y_title
     ) +
-    theme_minimal(base_family = "Times New Roman", base_size = 11) +
+    # Font sizes are chosen so that the text is close to the size of the body
+    # text when the figure is printed at the width of the page.
+    theme_minimal(base_family = "Times New Roman", base_size = 15) +
     theme(
       panel.grid.minor   = element_blank(),
       panel.grid.major.y = element_blank(),
-      axis.text.y        = element_text(size = 9),
-      plot.title         = element_text(size = 12, face = "bold", hjust = 0.5)
+      axis.text.y        = element_text(size = 13),
+      plot.title         = element_text(size = 16, face = "bold", hjust = 0.5)
     )
 }
 
@@ -468,8 +471,8 @@ fig_singleyear <- gg_pop_1y | gg_gdp_1y
 ggsave(
   filename = "figs/validation_gdp_pop_singleyear.png",
   plot     = fig_singleyear,
-  width    = 14,
-  height   = 6,
+  width    = 11,
+  height   = 5.5,
   dpi      = 300,
   bg       = "white"
 )

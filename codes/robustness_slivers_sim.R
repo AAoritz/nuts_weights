@@ -160,7 +160,7 @@ p <- ggplot(results_summary, aes(x = n)) +
   geom_ribbon(aes(ymin = mae_p25, ymax = mae_p75), fill = "#4E84C4", alpha = 0.30) +
   geom_line(aes(y = mae_mean), color = "#4E84C4", linewidth = 0.8) +
   scale_x_continuous(breaks = n_values) +
-  scale_y_continuous(labels = scales::percent_format(accuracy = 0.001)) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 0.1)) +
   labs(
     x     = "Number of false positive slivers added",
     y     = "Mean absolute percentage error (MAPE)"

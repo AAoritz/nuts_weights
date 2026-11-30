@@ -222,6 +222,52 @@ print(by_contig, n = 20)
 
 
 # =============================================================================
+# 2b. POPULOUS REGIONS DIVIDED IN A REVISION
+# =============================================================================
+# The comparison with ARDECO shows large errors where a region around a large
+# city was divided (Lisbon, Riga). This lists the comparable cases in all five
+# successive revisions: NUTS 3 source regions with more than one million
+# inhabitants (2021 population) that were divided among several target regions.
+# A region counts as divided if no single target receives 95% or more of its
+# population, which leaves out minor boundary adjustments.
+DIVIDED_MAX_SHARE <- 0.95
+DIVIDED_MIN_POP   <- 1e6
+
+all_versions <- c(earlier, "2024")
+revisions <- tibble(from_version = head(all_versions, -1),
+                    to_version   = tail(all_versions, -1))
+
+divided <- cw3 %>%
+  semi_join(revisions, by = c("from_version", "to_version")) %>%
+  group_by(from_version, to_version, country, from_code) %>%
+  summarise(
+    max_share = max(pop21 / sum(pop21)),
+    n_targets = n(),
+    targets   = paste(to_code, collapse = ", "),
+    pop21     = sum(pop21),
+    .groups   = "drop"
+  ) %>%
+  filter(n_targets > 1, max_share < DIVIDED_MAX_SHARE)
+
+divided_big <- divided %>%
+  filter(pop21 >= DIVIDED_MIN_POP) %>%
+  arrange(desc(pop21))
+cat("\nSource regions above one million inhabitants divided in a revision:\n")
+print(divided_big, n = 40)
+
+# The article names these cases; stop if the tables no longer contain them.
+named_in_article <- c(
+  "PT170",                                      # Lisbon, version 2024
+  "ITC45",                                      # Milan, version 2010
+  "EL300",                                      # Attica, version 2013
+  "UKI11", "UKI12", "UKI21", "UKI22", "UKI23",  # London, version 2013
+  "UKD31", "UKD32",                             # Greater Manchester, version 2013
+  "NO082"                                       # Viken (around Oslo), version 2024
+)
+stopifnot(all(named_in_article %in% divided_big$from_code))
+
+
+# =============================================================================
 # 3. FIGURE
 # =============================================================================
 
@@ -360,7 +406,10 @@ heterogeneity_stats <- list(
   median_noncontig = if (nrow(by_contig)) by_w(by_contig, "median_ape", noncontiguous) else NA,
   median_contig    = if (nrow(by_contig)) by_w(by_contig, "median_ape", !noncontiguous) else NA,
   # countries, changed regions (area and Population 2011 weights)
-  country_tbl     = by_country
+  country_tbl     = by_country,
+  # source regions above one million inhabitants divided in a revision
+  n_divided_big   = nrow(divided_big),
+  divided_big_tbl = divided_big
 )
 
 dir.create("data/stats", showWarnings = FALSE, recursive = TRUE)
