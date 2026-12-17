@@ -2,9 +2,10 @@
 # │  NUTS CONVERSION WEIGHTS
 # │
 # │  Script     nuts_revisions_map.R
-# │  Objective  Map source vs. target NUTS-3 boundaries across each successive
-# │             version transition (2006→2010→…→2024, plus the 2006→2024 jump)
-# │             to show where regional geographies actually changed.
+# │  Objective  Map the NUTS-3 regions that changed in each successive version
+# │             transition (2006→2010→…→2024, plus the 2006→2024 jump),
+# │             coloured by type of change (merger, split, boundary shift), and
+# │             enlarge one example of each type to show the boundaries.
 # │  Output     figs/european_nuts_changes.png
 # └────────────────────────────────────────────────────────────────────────────
 
@@ -118,6 +119,9 @@ cross_walks %>%
   anti_join(nuts_names, ., by = c("code" = "from_code", "from_version")) %>% 
   distinct(code, nuts_name) %>% print(n = 200)
 
+# Share of area that must be unchanged for a change to count as minor
+MINOR_SHARE <- 0.99
+
 # Build reduced version of cross-walk
 nuts_3_area_changes <- cross_walks %>% 
   filter(level == 3) %>% 
@@ -132,10 +136,29 @@ nuts_3_area_changes <- cross_walks %>%
   mutate(w_pop21 = pop21 / sum(pop21),
          w_areaKm = areaKm / sum(areaKm)) %>%
   ungroup() %>%
-  # Number of source regions contributing to each target region
+  # Number of target regions each source region is divided among
+  group_by(from_code, from_version, to_version) %>%
+  mutate(n_targets = n()) %>%
+  # Number of source regions contributing to each target region, and whether
+  # any of them is divided
   group_by(to_code, from_version, to_version) %>%
-  mutate(n_sources = n()) %>%
+  mutate(n_sources = n(), max_targets = max(n_targets)) %>%
   ungroup() %>%
+  # Type of change of the target region, defined as in validation_heterogeneity.R
+  mutate(type = case_when(
+    n_sources == 1 & max_targets == 1 ~ "Unchanged",
+    n_sources  > 1 & max_targets == 1 ~ "Merger",
+    n_sources == 1 & max_targets  > 1 ~ "Split",
+    TRUE                              ~ "Boundary shift"
+  )) %>%
+  # Minor change: one earlier region and the target region share more than
+  # MINOR_SHARE of the area of both, so that less than 1% of either differs.
+  # These are shown in grey on the maps, whatever their type.
+  group_by(to_code, from_version, to_version) %>%
+  mutate(minor = any(w_areaKm > MINOR_SHARE &
+                       areaKm / sum(areaKm) > MINOR_SHARE)) %>%
+  ungroup() %>%
+  mutate(map_type = ifelse(type != "Unchanged" & minor, "Minor change (<1% of area)", type)) %>%
   select(from_code, to_code, from_version, to_version, country, w_areaKm, names(.)) %>%
   # Create label for facet
   mutate(version_flow_label = paste0(from_version, " → ", to_version), 
@@ -148,10 +171,15 @@ nuts_3_area_changes <- cross_walks %>%
 # NUTS REVISIONS MAP
 #===================================
 nuts_3_area_changes <- nuts_3_area_changes %>%   
-  # Keep only changes that affected boundaries: a source region divided among
-  # several targets (w_areaKm < 1) or several source regions merged into one
-  # target (n_sources > 1). Pure recodings are dropped.
-  filter(w_areaKm < 1 | n_sources > 1)
+  # Keep only changes that affected boundaries. Pure recodings are dropped.
+  filter(type != "Unchanged")
+
+# Number of regions by category shown on the maps
+nuts_3_area_changes %>%
+  distinct(to_code, from_version, to_version, map_type) %>%
+  count(from_version, to_version, map_type) %>%
+  pivot_wider(names_from = map_type, values_from = n, values_fill = 0) %>%
+  print(width = 200)
 
 nuts_3_area_changes %>% 
   filter(from_version == "2006" & to_version == "2024") %>% 
@@ -174,35 +202,36 @@ eu_3_maps[["2016"]] %>%
   filter(cntr_code == "NO") %>% print(n = 200)
 
 
-# Modified function with ETRS89-extended / LAEA Europe projection (EPSG:3035)
-# This is the standard projection for European statistical mapping
-plot_eu_from_to = function(from_version_year, to_version_year){
+# Colours by type of change (Okabe-Ito, distinguishable under colour blindness)
+type_colors <- c("Merger"         = "#0072B2",
+                 "Split"          = "#D55E00",
+                 "Boundary shift" = "#009E73",
+                 "Minor change (<1% of area)" = "#B4BAC1")
+
+# Shared by all panels, so that patchwork collects a single legend
+scale_fill_type <- function() {
+  scale_fill_manual(name = NULL, values = type_colors,
+                    limits = names(type_colors),
+                    guide = guide_legend(order = 1))
+}
+
+# Continental maps: target regions filled by type of change, with
+# minor changes in grey. Projection is
+# ETRS89-extended / LAEA Europe (EPSG:3035), the standard for European
+# statistical mapping.
+plot_eu_changes <- function(from_version_year, to_version_year) {
   
-  # EU Base map
-  # Kicks out UK in 2024 version
-  eu_1 <- if(to_version_year == 2024){
-    eu_1 <- eu_1_2024
-  } else {
-    eu_1 <- eu_1_2021 
-  }
+  # EU base map (the UK is not part of the 2024 version)
+  eu_1 <- if (to_version_year == "2024") eu_1_2024 else eu_1_2021
   
-  nuts_3_area_changes_filtered <- nuts_3_area_changes %>% 
-    filter(from_version == from_version_year & to_version == to_version_year)
-  
-  eu_from <- eu_3_maps[[from_version_year]] %>%   
-    mutate(from_code = geo) %>%  
-    inner_join(nuts_3_area_changes_filtered, by = c("from_code", "from_version"))
+  changed <- nuts_3_area_changes %>% 
+    filter(from_version == from_version_year & to_version == to_version_year) %>% 
+    distinct(to_code, map_type)
   
   eu_to <- eu_3_maps[[to_version_year]] %>%   
-    # Crucial renamings
-    mutate(to_code = geo) %>%  
-    rename(to_version = from_version) %>% 
-    inner_join(nuts_3_area_changes_filtered, by = c("to_code", "to_version")) %>% 
-    distinct(to_code, .keep_all = T)
+    inner_join(changed, by = c("geo" = "to_code"))
   
-  # Transform to EPSG:3035 (ETRS89-extended / LAEA Europe)
-  eu_1 <- st_transform(eu_1, crs = 3035)
-  eu_from <- st_transform(eu_from, crs = 3035)
+  eu_1  <- st_transform(eu_1, crs = 3035)
   eu_to <- st_transform(eu_to, crs = 3035)
   
   # Continental Europe bounds for EPSG:3035 (LAEA Europe)
@@ -211,51 +240,33 @@ plot_eu_from_to = function(from_version_year, to_version_year){
     ymin = 1380000, ymax = 5500000
   )
   
-  # Define color palette - using complementary colors that create attractive overlap
-  from_color <- "#1f77b4"  # Professional blue
-  to_color <- "#ff7f0e"    # Professional orange
-  base_color <- "#F8F9FA"  # Light grey background
-  border_color <- "#E1E5E9"  # Subtle border
-  
-  gg <- ggplot() + 
-    geom_sf(data = eu_1, fill = base_color, color = border_color, linewidth = 0.2) + 
-    geom_sf(data = eu_to, aes(color = "Target version"), 
-            fill = alpha(to_color, 0.5), linewidth = 0.3) + 
-    geom_sf(data = eu_from, aes(color = "Source version"), 
-            fill = NA, linewidth = 0.4) + 
+  ggplot() + 
+    geom_sf(data = eu_1, fill = "#F1F3F5", color = "#C9CED4", linewidth = 0.2) + 
+    # Thin white outlines only separate neighbouring regions
+    geom_sf(data = eu_to, aes(fill = map_type), color = "white", linewidth = 0.1,
+            show.legend = TRUE) + 
     coord_sf(
       xlim = c(continental_bounds$xmin, continental_bounds$xmax),
       ylim = c(continental_bounds$ymin, continental_bounds$ymax),
-      crs = 3035,  # ETRS89-extended / LAEA Europe
+      crs = 3035,
       expand = FALSE
     ) +
-    # Manual color scale for legend
-    scale_color_manual(
-      name = "",
-      values = c("Source version" = from_color, "Target version" = to_color),
-      breaks = c("Source version", "Target version")
-    ) +
+    scale_fill_type() +
     theme_void() +
     theme(
-      plot.title = element_markdown(size = 11, hjust = 0.5, margin = margin(b = 5)),
+      plot.title  = element_markdown(size = 15, hjust = 0.5, margin = margin(b = 5)),
       plot.margin = margin(5, 5, 5, 5)
     ) +
-    # Labels
-    #labs(title = paste(eu_from$from_version[1], "→", eu_to$to_version[1]))
-    labs(title = paste0("Versions: <span style='color:#1f77b4'>**", eu_from$from_version[1], 
-    "**</span> → <span style='color:#ff7f0e'>**",  eu_to$to_version[1],"**</span>"))
-    
-    
-  return(gg)
+    labs(title = paste0("**", from_version_year, " → ", to_version_year, "**"))
 }
 
 # Create all 6 plots
-p1 <- plot_eu_from_to("2006", "2010")
-p2 <- plot_eu_from_to("2010", "2013")
-p3 <- plot_eu_from_to("2013", "2016")
-p4 <- plot_eu_from_to("2016", "2021")
-p5 <- plot_eu_from_to("2021", "2024")
-p6 <- plot_eu_from_to("2006", "2024")
+p1 <- plot_eu_changes("2006", "2010")
+p2 <- plot_eu_changes("2010", "2013")
+p3 <- plot_eu_changes("2013", "2016")
+p4 <- plot_eu_changes("2016", "2021")
+p5 <- plot_eu_changes("2021", "2024")
+p6 <- plot_eu_changes("2006", "2024")
 
 # ZOOMED EXAMPLES OF THE THREE TYPES OF CHANGE
 #================================================================
@@ -268,16 +279,57 @@ zoom_maps <- map(zoom_versions, \(x)
     clean_names())
 names(zoom_maps) <- zoom_versions
 
-plot_zoom <- function(from_version_year, to_version_year, from_codes, to_codes, type) {
+# Boundaries between the regions of `x` that do not exist between the regions of
+# `other`. Lines on the outer border and lines within `tol` metres of a boundary
+# in `other` are dropped: the two versions are generalised separately, so the
+# same boundary does not coincide exactly.
+changed_boundaries <- function(x, other, tol = 1500) {
+  interior <- st_buffer(st_union(st_geometry(x)), -50)
+  lines    <- st_union(st_boundary(st_geometry(x)))
+  lines    <- st_intersection(lines, interior)
+  if (nrow(other) > 1) {
+    lines <- st_difference(
+      lines, st_buffer(st_union(st_boundary(st_geometry(other))), tol))
+  }
+  # Join the segments, so that dashes run continuously along each boundary
+  lines <- lines[!st_is_empty(lines)]
+  if (length(lines) == 0) return(lines)
+  st_line_merge(st_cast(lines, "MULTILINESTRING"))
+}
 
-  from_color   <- "#1f77b4"
-  to_color     <- "#ff7f0e"
-  base_color   <- "#F8F9FA"
-  border_color <- "#D0D5DA"
+line_types  <- c("Former boundary" = "21", "New boundary" = "solid")
+line_colors <- c("Former boundary" = "white", "New boundary" = "black")
+
+# Legend key with the same dark casing as the former boundaries in the map
+draw_key_boundary <- function(data, params, size) {
+  casing <- data
+  casing$colour    <- "grey25"
+  casing$linetype  <- "solid"
+  casing$linewidth <- 1.9
+  if (data$colour != "white") return(draw_key_path(data, params, size))
+  grid::grobTree(draw_key_path(casing, params, size),
+                 draw_key_path(data, params, size))
+}
+
+plot_zoom <- function(from_version_year, to_version_year, from_codes, to_codes, type) {
 
   src <- zoom_maps[[from_version_year]] %>% filter(geo %in% from_codes)
   tgt <- zoom_maps[[to_version_year]]   %>% filter(geo %in% to_codes)
   stopifnot(nrow(src) == length(from_codes), nrow(tgt) == length(to_codes))
+
+  # The example must be classified as the type it illustrates
+  type_found <- nuts_3_area_changes %>%
+    filter(from_version == from_version_year, to_version == to_version_year,
+           to_code %in% to_codes) %>%
+    pull(type) %>% unique()
+  stopifnot(identical(type_found, type))
+  tgt$type <- type
+
+  # Boundaries that disappear and boundaries that are drawn anew
+  bnd <- list("Former boundary" = changed_boundaries(src, tgt),
+              "New boundary"    = changed_boundaries(tgt, src)) %>%
+    imap(\(g, n) st_sf(boundary = rep(n, length(g)), geometry = g)) %>%
+    bind_rows()
 
   # Frame: bounding box of all regions involved, padded by 12%
   bb  <- st_bbox(c(st_geometry(src), st_geometry(tgt)))
@@ -292,40 +344,53 @@ plot_zoom <- function(from_version_year, to_version_year, from_codes, to_codes, 
                     y   = st_coordinates(lab_pts)[, 2])
 
   ggplot() +
-    geom_sf(data = zoom_maps[[to_version_year]], fill = base_color,
-            color = border_color, linewidth = 0.2) +
-    # Source boundaries are drawn wide and underneath, target boundaries dashed
-    # and on top, so that both remain visible where they coincide.
-    geom_sf(data = tgt, color = NA, fill = alpha(to_color, 0.5)) +
-    geom_sf(data = src, color = from_color, fill = NA, linewidth = 1.8) +
-    geom_sf(data = tgt, color = "#C84E00", fill = NA, linewidth = 0.9,
-            linetype = "22") +
-    geom_point(data = lab_tgt, aes(x = x, y = y), color = "#8A4500", size = 1) +
+    geom_sf(data = zoom_maps[[to_version_year]], fill = "#F1F3F5",
+            color = "#C9CED4", linewidth = 0.2) +
+    # Light tint of the type colour, so that the boundaries stand out
+    geom_sf(data = tgt, aes(fill = type), color = NA, alpha = 0.45,
+            show.legend = FALSE) +
+    # Borders of the target regions in the type colour; the new ones among them
+    # are overdrawn in black below, so these mark borders that did not change
+    geom_sf(data = tgt, fill = NA, color = type_colors[[type]],
+            linewidth = 0.6) +
+    # Former boundaries are white dashes on a dark line, new ones solid black
+    geom_sf(data = filter(bnd, boundary == "Former boundary"),
+            color = "grey25", linewidth = 1.9, show.legend = FALSE) +
+    geom_sf(data = bnd, aes(linetype = boundary, color = boundary),
+            linewidth = 1.1, key_glyph = "boundary",
+            show.legend = c(linetype = TRUE, color = TRUE, fill = FALSE)) +
+    geom_point(data = lab_tgt, aes(x = x, y = y), color = "black", size = 1) +
     ggrepel::geom_label_repel(
       data = lab_tgt, aes(x = x, y = y, label = geo),
-      color = "#8A4500", fill = alpha("white", 0.9), size = 3.4,
+      color = "black", fill = alpha("white", 0.9), size = 3.8,
       fontface = "bold", label.size = 0.2, label.padding = unit(0.15, "lines"),
       box.padding = 0.9, point.padding = 0.2, min.segment.length = 0,
-      segment.color = "#8A4500", segment.size = 0.4, seed = 1
+      segment.color = "black", segment.size = 0.4, seed = 1
     ) +
     coord_sf(
       xlim = c(bb["xmin"] - pad, bb["xmax"] + pad),
       ylim = c(bb["ymin"] - pad, bb["ymax"] + pad),
       crs = 3035, expand = FALSE
     ) +
+    scale_fill_type() +
+    scale_linetype_manual(name = NULL, values = line_types,
+                          limits = names(line_types),
+                          guide = guide_legend(order = 2)) +
+    scale_color_manual(name = NULL, values = line_colors,
+                       limits = names(line_colors),
+                       guide = guide_legend(order = 2)) +
     theme_void() +
     theme(
-      plot.title    = element_markdown(size = 11, hjust = 0.5, margin = margin(b = 3)),
-      plot.subtitle = element_markdown(size = 9, hjust = 0.5, margin = margin(b = 5)),
+      plot.title    = element_markdown(size = 14, hjust = 0.5, margin = margin(b = 3)),
+      plot.subtitle = element_markdown(size = 10, hjust = 0.5, margin = margin(b = 5)),
       plot.margin   = margin(5, 5, 5, 5),
       panel.border  = element_rect(color = "grey60", fill = NA, linewidth = 0.4)
     ) +
     labs(
-      title = paste0("**", type, "**, <span style='color:#1f77b4'>**", from_version_year,
-                     "**</span> → <span style='color:#ff7f0e'>**", to_version_year, "**</span>"),
-      subtitle = paste0("<span style='color:#1f77b4'>", paste(from_codes, collapse = ", "),
-                        "</span> → <span style='color:#B35900'>",
-                        paste(to_codes, collapse = ", "), "</span>")
+      title = paste0("<span style='color:", type_colors[[type]], "'>**", type,
+                     "**</span>, ", from_version_year, " → ", to_version_year),
+      subtitle = paste0(paste(from_codes, collapse = ", "), " → ",
+                        paste(to_codes, collapse = ", "))
     )
 }
 
@@ -343,7 +408,11 @@ combined_plot <- (p1 | p2) /
   (p5 | p6) /
   (z1 | z2 | z3) + 
   plot_layout(guides = "collect", heights = c(1, 1, 1, 0.55)) &  # one shared legend
-  theme(legend.position = "bottom")  # Position the single legend at bottom
+  theme(legend.position = "bottom",
+        legend.box = "vertical",
+        legend.spacing.y = unit(0.1, "cm"),
+        legend.text = element_text(size = 14),
+        legend.key.width = unit(1.2, "cm"))
 
 
 ggsave(

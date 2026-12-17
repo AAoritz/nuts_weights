@@ -6,6 +6,8 @@
 # │             population from NUTS 2021 to 2024 with each of the six weights
 # │             and compare against observed 2024 figures, restricted to
 # │             regions that actually changed between the two versions.
+# │  Inputs     data/gdp_population_nuts_3_v2021_v2024/*.xlsx
+# │             data/changes/NUTS2021.xlsx   (Eurostat metropolitan typology)
 # │  Output     figs/validation_gdp_pop_multiyear.png
 # │             figs/validation_gdp_pop_singleyear.png
 # │             data/stats/gdp_pop_stats.{csv,rds}
@@ -598,6 +600,44 @@ stats$capital <- list(
   gdp_mape_without = mean(gdp_p21$abs_rel_error[!gdp_p21$geo %in% capital_targets]),
   gdp_max_error    = max(gdp_p21$abs_rel_error[gdp_p21$geo %in% capital_targets])
 )
+
+# Are these the only metropolitan regions that were divided? Eurostat's
+# metropolitan typology for NUTS 2021, sources of the evaluated regions only.
+metro <- suppressMessages(
+  read_excel("data/changes/NUTS2021.xlsx", sheet = "Metropolitan")) %>%
+  select(from_code = `NUTS ID`, metro = `METRO (No/Yes)`, metro_label = `METRO LABEL`)
+metro_sources <- cw_21_24 %>%
+  filter(to_code %in% gdp_p21$geo) %>%
+  distinct(from_code, n_from) %>%
+  left_join(metro, by = "from_code") %>%
+  filter(metro == "Y")
+cat("\nMetropolitan source regions of the evaluated regions (n_from > 1: divided):\n")
+print(metro_sources)
+stopifnot(setequal(metro_sources$from_code[metro_sources$n_from > 1], capital_sources))
+
+# GDP per resident and shares of the two parts of the former Lisbon region
+lisbon <- gdp_truth_1y %>%
+  filter(geo %in% c("PT1A0", "PT1B0")) %>%
+  inner_join(pop_v2024, by = c("geo", "year")) %>%
+  mutate(gdp_pc = gdp_truth * 1e6 / pop)
+stats$capital$lisbon_gdp_pc    <- setNames(lisbon$gdp_pc, lisbon$geo)
+stats$capital$lisbon_gdp_share <- setNames(lisbon$gdp_truth / sum(lisbon$gdp_truth) * 100, lisbon$geo)
+stats$capital$lisbon_pop_share <- setNames(lisbon$pop / sum(lisbon$pop) * 100, lisbon$geo)
+
+# The two ARDECO editions do not report the same total GDP for the regions
+# around Riga. Part of the error there is therefore not due to the conversion.
+# error_rescaled is the error after the converted values of the group are
+# scaled to the total of the NUTS 2024 edition.
+riga <- results_gdp_1y %>%
+  filter(weight == "pop21", geo %in% c("LV00A", "LV00B", "LV00C")) %>%
+  mutate(error_rescaled = (value * sum(truth) / sum(value) / truth - 1) * 100)
+stopifnot(nrow(riga) == 3, n_distinct(riga$year) == 1)
+stats$capital$riga_total_gap      <- (sum(riga$value) / sum(riga$truth) - 1) * 100
+stats$capital$riga_error          <- setNames(riga$rel_error, riga$geo)
+stats$capital$riga_error_rescaled <- setNames(riga$error_rescaled, riga$geo)
+stats$capital$error <- setNames(gdp_p21$rel_error, gdp_p21$geo)[stats$capital$targets]
+str(stats$capital)
+
 cat("\nCapital-region targets:", paste(stats$capital$targets, collapse = ", "), "\n")
 cat("  share of summed absolute GDP error:", round(stats$capital$share_abs_error, 1), "%\n")
 cat("  GDP MAPE without them:", round(stats$capital$gdp_mape_without, 2), "%\n")
