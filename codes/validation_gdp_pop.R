@@ -31,9 +31,9 @@ weight_labels <- c(
   "areaKm"       = "Area",
   "pop11"        = "Population 2011",
   "pop21"        = "Population 2021",
-  "artif_surf18" = "Artificial Surface 2018",
-  "artif_surf12" = "Artificial Surface 2012",
-  "bu_vol"       = "Built-up Volume"
+  "artif_surf18" = "Artificial surface 2018",
+  "artif_surf12" = "Artificial surface 2012",
+  "bu_vol"       = "Built-up volume"
 )
 
 DATA_DIR <- "data/gdp_population_nuts_3_v2021_v2024"
@@ -415,7 +415,7 @@ make_error_plot <- function(df, title = NULL, y_title = NULL) {
       position    = position_nudge(y = 0.45),
       size        = 4.2,
       colour      = "grey30",
-      family      = "Times New Roman",
+      family      = "Arial",
       inherit.aes = FALSE
     ) +
     coord_cartesian(xlim = xl) +
@@ -431,12 +431,12 @@ make_error_plot <- function(df, title = NULL, y_title = NULL) {
     ) +
     # Font sizes are chosen so that the text is close to the size of the body
     # text when the figure is printed at the width of the page.
-    theme_minimal(base_family = "Times New Roman", base_size = 15) +
+    theme_minimal(base_family = "Arial", base_size = 15) +
     theme(
       panel.grid.minor   = element_blank(),
       panel.grid.major.y = element_blank(),
       axis.text.y        = element_text(size = 13),
-      plot.title         = element_text(size = 16, face = "bold", hjust = 0.5)
+      plot.title         = element_text(size = 16, face = "bold")
     )
 }
 
@@ -444,9 +444,9 @@ make_error_plot <- function(df, title = NULL, y_title = NULL) {
 # Figure 1: full time series
 # ---------------------------------------------------------------------------
 gg_pop_multi <- make_error_plot(results_pop,
-  title = paste("Population", year_label(results_pop)), y_title = "Interpolation weight")
+  title = paste("a  Population", year_label(results_pop)), y_title = "Interpolation weight")
 gg_gdp_multi <- make_error_plot(results_gdp,
-  title = paste("GDP", year_label(results_gdp)))
+  title = paste("b  GDP", year_label(results_gdp)))
 
 fig_multiyear <- gg_pop_multi | gg_gdp_multi
 
@@ -464,9 +464,9 @@ cat("\nFigure saved to figs/validation_gdp_pop_multiyear.png\n")
 # Figure 2: single year per region
 # ---------------------------------------------------------------------------
 gg_pop_1y <- make_error_plot(results_pop_1y,
-  title = paste("Population", year_label(results_pop_1y)), y_title = "Interpolation weight")
+  title = paste("a  Population", year_label(results_pop_1y)), y_title = "Interpolation weight")
 gg_gdp_1y <- make_error_plot(results_gdp_1y,
-  title = paste("GDP", year_label(results_gdp_1y)))
+  title = paste("b  GDP", year_label(results_gdp_1y)))
 
 fig_singleyear <- gg_pop_1y | gg_gdp_1y
 

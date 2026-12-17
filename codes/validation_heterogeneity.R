@@ -26,9 +26,9 @@ loadfonts(quiet = TRUE)
 
 weight_labels <- c(
   "areaKm"       = "Area",
-  "artif_surf12" = "Artificial Surface 2012",
-  "artif_surf18" = "Artificial Surface 2018",
-  "bu_vol"       = "Built-up Volume",
+  "artif_surf12" = "Artificial surface 2012",
+  "artif_surf18" = "Artificial surface 2018",
+  "bu_vol"       = "Built-up volume",
   "pop11"        = "Population 2011",
   "pop21"        = "Population 2021"
 )
@@ -276,7 +276,7 @@ col_wt   <- c("Area" = "#55A868", "Population 2011" = "#8172B3")
 pct_lab  <- function(x) paste0(x, "%")
 log_breaks <- c(0.001, 0.01, 0.1, 1, 10, 100, 1000)
 
-theme_article <- theme_minimal(base_family = "Times New Roman", base_size = 11) +
+theme_article <- theme_minimal(base_family = "Arial", base_size = 11) +
   theme(
     panel.grid.minor = element_blank(),
     plot.title       = element_text(size = 11, face = "bold"),

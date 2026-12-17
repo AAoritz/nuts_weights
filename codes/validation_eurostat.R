@@ -25,9 +25,9 @@ weight_labels <- c(
   "areaKm"       = "Area",
   "pop11"        = "Population 2011",
   "pop21"        = "Population 2021",
-  "artif_surf18" = "Artificial Surface 2018",
-  "artif_surf12" = "Artificial Surface 2012",
-  "bu_vol"       = "Built-up Volume"
+  "artif_surf18" = "Artificial surface 2018",
+  "artif_surf12" = "Artificial surface 2012",
+  "bu_vol"       = "Built-up volume"
 )
 
 # Full version chain
@@ -142,7 +142,7 @@ results_pop  <- map_dfr(weight_names, ~do_round_trip(pop_2024,  "pop",      w = 
 results_b <- bind_rows(results_area, results_pop) %>%
   mutate(
     variable_label = case_when(
-      variable == "area_km2" ~ "Land area (km2)",
+      variable == "area_km2" ~ "Land area (km\u00b2)",
       variable == "pop"      ~ "Population"
     )
   )
@@ -196,7 +196,7 @@ results_b %>%
 # FIGURE: ALL REGIONS — DOTS WITH LOG SCALE AND MAPE LABELS
 # =============================================================================
 
-var_levels <- c("Land area (km2)", "Population")
+var_levels <- c("Land area (km\u00b2)", "Population")
 
 # Weight order based on all-regions MAPE; arrange(mape) = best first
 # → level 1 = bottom of y-axis, worst at top
@@ -251,24 +251,24 @@ gg_all <- ggplot(plot_data,
     position    = position_dodge(width = 0.7),
     vjust       = -0.7,
     size        = 2.7,
-    family      = "Times New Roman",
+    family      = "Arial",
     show.legend = FALSE
   ) +
   scale_x_log10(
     limits = c(0.001, 1500),
     breaks = c(0.001, 0.01, 0.1, 1, 10, 100, 1000),
-    labels = function(x) paste0(x, "%"),
+    labels = function(x) paste0(prettyNum(x, big.mark = ","), "%"),
     expand = expansion(mult = c(0, 0.15))
   ) +
   scale_colour_manual(
-    values = c("Land area (km2)" = "#4C72B0", "Population" = "#DD8452"),
+    values = c("Land area (km\u00b2)" = "#4C72B0", "Population" = "#DD8452"),
     name   = "Variable"
   ) +
   labs(
     x       = "Absolute relative error (%, log scale)",
     y       = "Interpolation weight"
   ) +
-  theme_minimal(base_family = "Times New Roman", base_size = 11) +
+  theme_minimal(base_family = "Arial", base_size = 11) +
   theme(
     panel.grid.minor = element_blank(),
     legend.position  = "bottom",

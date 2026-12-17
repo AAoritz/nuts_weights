@@ -6,6 +6,9 @@
     </marker>
   </defs>
 
+  <!-- White background, as required by the journal -->
+  <rect width="680" height="820" fill="#FFFFFF"/>
+
   <!-- Stage A label -->
   <text font-family="sans-serif" font-size="12" font-weight="500"
         fill="#444" x="40" y="36">Stage A — Transition region construction</text>
