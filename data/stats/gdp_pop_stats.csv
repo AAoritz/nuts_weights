@@ -2,24 +2,24 @@ variable,weight,weight_label,n_obs,n_regions,n_years,mape,median_ape,p90_ape,bia
 population_multiyear,areaKm,Area,151,23,9,6.569,3.899,8.776,1.249
 population_multiyear,artif_surf12,Artificial surface 2012,151,23,9,2.493,0.808,3.259,0.508
 population_multiyear,artif_surf18,Artificial surface 2018,151,23,9,2.591,0.942,3.409,0.529
-population_multiyear,bu_vol,Built-up volume,151,23,9,1.779,1.062,3.943,0.082
+population_multiyear,bu_vol,Residential built-up volume,151,23,9,1.779,1.062,3.943,0.082
 population_multiyear,pop11,Population 2011,151,23,9,0.751,0.161,3.906,-0.009
 population_multiyear,pop21,Population 2021,151,23,9,0.632,0.051,4.049,0.009
 gdp_multiyear,areaKm,Area,171,23,8,22.381,5.281,44.691,13.97
 gdp_multiyear,artif_surf12,Artificial surface 2012,171,23,8,13.013,2.184,29.711,8.966
 gdp_multiyear,artif_surf18,Artificial surface 2018,171,23,8,13.207,2.184,29.438,9.06
-gdp_multiyear,bu_vol,Built-up volume,171,23,8,9.715,2.496,19.938,6.482
+gdp_multiyear,bu_vol,Residential built-up volume,171,23,8,9.715,2.496,19.938,6.482
 gdp_multiyear,pop11,Population 2011,171,23,8,7.548,1.526,15.502,5.288
 gdp_multiyear,pop21,Population 2021,171,23,8,7.502,1.429,16.171,5.25
 population_singleyear,areaKm,Area,23,23,1,11.748,5.3,27.057,3.994
 population_singleyear,artif_surf12,Artificial surface 2012,23,23,1,4.319,1.147,4.075,1.311
 population_singleyear,artif_surf18,Artificial surface 2018,23,23,1,4.398,1.046,3.946,1.351
-population_singleyear,bu_vol,Built-up volume,23,23,1,2.358,1.899,4.331,0.521
+population_singleyear,bu_vol,Residential built-up volume,23,23,1,2.358,1.899,4.331,0.521
 population_singleyear,pop11,Population 2011,23,23,1,0.955,0.364,2.248,0.074
 population_singleyear,pop21,Population 2021,23,23,1,0.596,0.053,1.688,0.006
 gdp_singleyear,areaKm,Area,23,23,2,21.446,5.3,42.495,13.419
 gdp_singleyear,artif_surf12,Artificial surface 2012,23,23,2,12.404,2.274,23.525,8.606
 gdp_singleyear,artif_surf18,Artificial surface 2018,23,23,2,12.587,2.184,23.34,8.694
-gdp_singleyear,bu_vol,Built-up volume,23,23,2,9.413,2.245,19.573,6.361
+gdp_singleyear,bu_vol,Residential built-up volume,23,23,2,9.413,2.245,19.573,6.361
 gdp_singleyear,pop11,Population 2011,23,23,2,7.338,1.812,15.442,5.234
 gdp_singleyear,pop21,Population 2021,23,23,2,7.277,1.751,15.493,5.179

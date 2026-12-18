@@ -33,7 +33,7 @@ weight_labels <- c(
   "pop21"        = "Population 2021",
   "artif_surf18" = "Artificial surface 2018",
   "artif_surf12" = "Artificial surface 2012",
-  "bu_vol"       = "Built-up volume"
+  "bu_vol"       = "Residential built-up volume"
 )
 
 DATA_DIR <- "data/gdp_population_nuts_3_v2021_v2024"

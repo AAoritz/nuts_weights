@@ -28,7 +28,7 @@ weight_labels <- c(
   "areaKm"       = "Area",
   "artif_surf12" = "Artificial surface 2012",
   "artif_surf18" = "Artificial surface 2018",
-  "bu_vol"       = "Built-up volume",
+  "bu_vol"       = "Residential built-up volume",
   "pop11"        = "Population 2011",
   "pop21"        = "Population 2021"
 )
